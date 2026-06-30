@@ -1,0 +1,1817 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#f5f1ea" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Şehir Öneri" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Şehir Öneri Sistemi</title>
+  <style>
+:root {
+  --bg: #f5f1ea;
+  --surface: #fffaf2;
+  --surface-2: #fff;
+  --ink: #26221d;
+  --muted: #766d63;
+  --line: #e6dccd;
+  --accent: #8b5e34;
+  --accent-2: #c08a54;
+  --good: #2f6f57;
+  --warn: #a86432;
+  --shadow: 0 18px 45px rgba(38, 34, 29, .10);
+  --radius: 22px;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: var(--ink);
+  background:
+    radial-gradient(circle at top left, rgba(192,138,84,.20), transparent 34rem),
+    radial-gradient(circle at top right, rgba(62,122,95,.13), transparent 28rem),
+    var(--bg);
+}
+
+/* Loading Ekranı */
+#loadingOverlay {
+  position: fixed;
+  inset: 0;
+  background: var(--bg);
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  transition: opacity 0.4s ease, visibility 0.4s ease;
+}
+.loader-content {
+  text-align: center;
+}
+.loader-content h2 {
+  margin: 0 0 10px;
+  font-size: 24px;
+  letter-spacing: -0.03em;
+}
+.loader-content p {
+  color: var(--muted);
+  font-size: 15px;
+  margin: 0;
+}
+.spinner {
+  width: 40px;
+  height: 40px;
+  margin: 0 auto 20px;
+  border: 4px solid var(--line);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+@keyframes spin { 100% { transform: rotate(360deg); } }
+
+/* Ana Layout */
+.app {
+  width: min(1440px, calc(100vw - 32px));
+  margin: 28px auto 48px;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+.app.ready {
+  opacity: 1;
+}
+
+.hero {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 20px;
+  align-items: start;
+  margin-bottom: 22px;
+}
+
+.eyebrow {
+  color: var(--accent);
+  text-transform: uppercase;
+  letter-spacing: .12em;
+  font-size: 12px;
+  font-weight: 900;
+  margin-bottom: 10px;
+}
+
+h1 {
+  font-size: clamp(32px, 5vw, 64px);
+  line-height: .92;
+  letter-spacing: -0.065em;
+  margin: 0 0 12px;
+}
+
+.lead {
+  color: var(--muted);
+  font-size: 17px;
+  max-width: 850px;
+  line-height: 1.55;
+  margin: 0;
+}
+
+.meta-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(130px, 1fr));
+  gap: 10px;
+}
+
+.meta-card {
+  min-width: 140px;
+  border: 1px solid var(--line);
+  background: rgba(255,250,242,.74);
+  backdrop-filter: blur(12px);
+  border-radius: 20px;
+  padding: 16px 18px;
+  box-shadow: var(--shadow);
+}
+
+.meta-card strong {
+  display: block;
+  font-size: 30px;
+  letter-spacing: -0.05em;
+  line-height: 1;
+}
+
+.meta-card span {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.tabs {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+
+button, select {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 10px 13px;
+  font-weight: 800;
+  font-size: 13px;
+  cursor: pointer;
+  transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease, background .15s ease;
+}
+
+button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px rgba(38,34,29,.09);
+  border-color: #d2bea5;
+}
+
+button.primary, .tab-btn.active, .segmented button.active {
+  background: var(--ink);
+  color: #fffaf2;
+  border-color: var(--ink);
+}
+
+button.ghost {
+  background: transparent;
+}
+
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(360px, 470px) 1fr;
+  gap: 22px;
+  align-items: start;
+}
+
+.panel {
+  border: 1px solid var(--line);
+  background: rgba(255,250,242,.86);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+.controls {
+  position: sticky;
+  top: 18px;
+  max-height: calc(100vh - 36px);
+  overflow: auto;
+}
+
+.panel-head {
+  padding: 20px 22px;
+  border-bottom: 1px solid var(--line);
+  background: rgba(255,255,255,.42);
+}
+
+.panel-head h2 {
+  margin: 0;
+  font-size: 18px;
+  letter-spacing: -0.02em;
+}
+
+.panel-head p {
+  margin: 6px 0 0;
+  color: var(--muted);
+  line-height: 1.45;
+  font-size: 13px;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 14px 22px 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+.group {
+  padding: 18px 22px 6px;
+}
+
+.group + .group {
+  border-top: 1px dashed var(--line);
+}
+
+.group-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.group-title h3 {
+  margin: 0;
+  font-size: 15px;
+  letter-spacing: -0.02em;
+}
+
+.group-title span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.slider-row {
+  padding: 12px 0 14px;
+}
+
+.slider-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  align-items: start;
+  margin-bottom: 8px;
+}
+
+.slider-name {
+  font-size: 13.5px;
+  line-height: 1.3;
+  font-weight: 800;
+}
+
+.value-pill {
+  flex: 0 0 auto;
+  border: 1px solid var(--line);
+  background: #fff;
+  border-radius: 999px;
+  padding: 5px 9px;
+  font-size: 12px;
+  color: var(--muted);
+  min-width: 96px;
+  text-align: center;
+}
+
+input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
+}
+
+.scale {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  color: var(--muted);
+  font-size: 11px;
+  margin-top: 2px;
+}
+.scale span:nth-child(2) { text-align: center; }
+.scale span:last-child { text-align: right; }
+
+.results-head {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 14px;
+  align-items: center;
+  padding: 18px 22px;
+  border-bottom: 1px solid var(--line);
+}
+
+.results-head h2 {
+  margin: 0;
+  font-size: 19px;
+  letter-spacing: -0.025em;
+}
+
+.status {
+  color: var(--muted);
+  font-size: 13px;
+  margin-top: 4px;
+}
+
+.results-tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.results {
+  padding: 18px;
+  display: grid;
+  gap: 14px;
+}
+
+.empty {
+  padding: 40px 24px;
+  text-align: center;
+  color: var(--muted);
+  background: #fff;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+}
+
+.city-card {
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 18px;
+  box-shadow: 0 12px 26px rgba(38,34,29,.06);
+}
+
+.city-top {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 16px;
+  align-items: start;
+}
+
+.rank {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  margin-bottom: 4px;
+}
+
+.city-name {
+  font-size: 26px;
+  line-height: 1;
+  letter-spacing: -0.045em;
+  font-weight: 900;
+}
+
+.city-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 10px;
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 999px;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  background: #fffaf2;
+  font-size: 12px;
+  max-width: 100%;
+}
+
+.score {
+  text-align: right;
+  min-width: 112px;
+}
+
+.score strong {
+  display: block;
+  font-size: 34px;
+  line-height: 1;
+  letter-spacing: -0.055em;
+}
+
+.score span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.bar {
+  height: 9px;
+  border-radius: 999px;
+  background: #eee4d7;
+  overflow: hidden;
+  margin: 15px 0;
+}
+
+.bar > i {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--accent-2), var(--good));
+}
+
+.details {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.detail-box {
+  border-radius: 16px;
+  background: #fffaf2;
+  border: 1px solid var(--line);
+  padding: 12px;
+}
+
+.detail-box h4 {
+  margin: 0 0 8px;
+  font-size: 12px;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.detail-box ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 7px;
+}
+
+.detail-box li {
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+
+.plan {
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.note {
+  margin-top: 10px;
+  color: var(--muted);
+  border-left: 3px solid var(--accent-2);
+  padding-left: 10px;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+/* Map */
+.map-layout {
+  display: grid;
+  grid-template-columns: minmax(320px, 420px) 1fr;
+  gap: 22px;
+  align-items: start;
+}
+
+.map-controls {
+  padding: 18px 22px;
+  display: grid;
+  gap: 14px;
+}
+
+.map-field {
+  display: grid;
+  gap: 7px;
+}
+
+.map-field label {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+.map-field select {
+  width: 100%;
+  border-radius: 16px;
+}
+
+.segmented {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.segmented button {
+  border-radius: 16px;
+}
+
+.map-stat {
+  border: 1px solid var(--line);
+  background: #fff;
+  border-radius: 18px;
+  padding: 14px;
+}
+
+.map-stat strong {
+  display: block;
+  font-size: 30px;
+  letter-spacing: -0.055em;
+  line-height: 1;
+}
+
+.map-stat span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.map-note {
+  color: var(--muted);
+  line-height: 1.45;
+  font-size: 13px;
+}
+
+code {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 1px 5px;
+}
+
+.map-wrap {
+  padding: 18px;
+}
+
+.map-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+
+.map-legend {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.legend-gradient {
+  width: 190px;
+  height: 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: linear-gradient(90deg, #f3e7d8, #d7a66f, #8b5e34, #2f6f57);
+}
+
+#turkeyGeoMap {
+  position: relative;
+  min-height: 560px;
+  border-radius: 22px;
+  border: 1px solid var(--line);
+  background:
+    radial-gradient(circle at top left, rgba(192,138,84,.12), transparent 28rem),
+    #fffaf2;
+  overflow: hidden;
+}
+
+#turkeyGeoMap svg {
+  width: 100%;
+  height: 100%;
+  min-height: 560px;
+  display: block;
+}
+
+.province {
+  stroke: #fffaf2;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+  cursor: pointer;
+  transition: fill .16s ease, opacity .16s ease, stroke-width .16s ease;
+}
+
+.province:hover {
+  opacity: .78;
+  stroke-width: 1.8;
+}
+
+.province.no-data {
+  opacity: .26;
+  cursor: default;
+}
+
+.map-tooltip {
+  position: fixed;
+  z-index: 50;
+  pointer-events: none;
+  min-width: 220px;
+  max-width: 340px;
+  border: 1px solid var(--line);
+  background: rgba(255,255,255,.94);
+  backdrop-filter: blur(12px);
+  color: var(--ink);
+  border-radius: 16px;
+  padding: 12px;
+  box-shadow: 0 14px 34px rgba(38,34,29,.14);
+  display: none;
+}
+
+.map-tooltip h3 {
+  margin: 0 0 6px;
+  font-size: 18px;
+  letter-spacing: -0.03em;
+}
+
+.map-tooltip p {
+  margin: 4px 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+
+.map-detail {
+  margin-top: 14px;
+  border: 1px solid var(--line);
+  background: #fff;
+  border-radius: 18px;
+  padding: 14px 16px;
+}
+
+.map-detail h3 {
+  margin: 0;
+  font-size: 22px;
+  letter-spacing: -0.04em;
+}
+
+.map-detail p {
+  color: var(--muted);
+  line-height: 1.45;
+  margin: 8px 0 0;
+}
+
+.map-detail-grid {
+  margin-top: 10px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0,1fr));
+  gap: 8px;
+}
+
+.map-detail-item {
+  border-radius: 14px;
+  background: #fffaf2;
+  border: 1px solid var(--line);
+  padding: 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.map-detail-item b {
+  display: block;
+  color: var(--ink);
+  margin-bottom: 4px;
+}
+
+.map-loading {
+  min-height: 560px;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  text-align: center;
+  padding: 24px;
+}
+
+/* Veri Tablosu */
+.table-wrap {
+  padding: 0 22px 22px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+#dataTable {
+  width: 100%;
+  min-width: 600px;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 13.5px;
+}
+
+#dataTable th {
+  padding: 14px 16px;
+  color: var(--muted);
+  font-weight: 900;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  border-bottom: 2px solid var(--line);
+  background: rgba(255,255,255,.5);
+  position: sticky;
+  top: 0;
+}
+
+#dataTable td {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+}
+
+#dataTable tbody tr:last-child td {
+  border-bottom: none;
+}
+
+#dataTable tbody tr:hover td {
+  background: #fff;
+}
+
+
+@media (max-width: 980px) {
+  .hero, .layout, .results-head, .details, .map-layout {
+    grid-template-columns: 1fr;
+  }
+  .controls {
+    position: relative;
+    top: 0;
+    max-height: none;
+  }
+  .score {
+    text-align: left;
+  }
+  .city-top {
+    grid-template-columns: 1fr;
+  }
+  #turkeyGeoMap, #turkeyGeoMap svg, .map-loading {
+    min-height: 430px;
+  }
+  .map-detail-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 520px) {
+  .app {
+    width: min(100vw - 18px, 1440px);
+    margin-top: 12px;
+  }
+  .panel, .city-card {
+    border-radius: 18px;
+  }
+  .toolbar, .panel-head, .group, .results-head {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+  .results {
+    padding: 12px;
+  }
+  .meta-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* Mobile / PWA polish */
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  min-height: calc(var(--vh, 1vh) * 100);
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
+button, select, input[type="range"] {
+  font: inherit;
+}
+
+button, select {
+  min-height: 44px;
+  touch-action: manipulation;
+}
+
+input[type="range"] {
+  min-height: 32px;
+  touch-action: pan-y;
+}
+
+select {
+  padding-right: 36px;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--muted) 50%),
+    linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position:
+    calc(100% - 20px) 50%,
+    calc(100% - 15px) 50%;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+}
+
+#turkeyGeoMap svg {
+  touch-action: manipulation;
+}
+
+@media (hover: none) {
+  button:hover { transform: none; box-shadow: none; }
+  .province:hover { opacity: 1; stroke-width: 1; }
+}
+
+@media (max-width: 760px) {
+  :root {
+    --radius: 18px;
+    --shadow: 0 12px 30px rgba(38, 34, 29, .08);
+  }
+  .app {
+    width: min(100vw - 20px, 1440px);
+    margin: 12px auto calc(28px + env(safe-area-inset-bottom));
+  }
+  .hero {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .eyebrow { font-size: 10px; margin-bottom: 8px; }
+  h1 { font-size: clamp(32px, 11vw, 44px); line-height: .96; letter-spacing: -0.055em; }
+  .lead { font-size: 14px; line-height: 1.45; }
+  .meta-grid { grid-template-columns: 1fr 1fr; }
+  .meta-card { min-width: 0; padding: 12px 14px; border-radius: 16px; }
+  .meta-card strong { font-size: 25px; }
+  .tabs {
+    position: sticky; top: 0; z-index: 20; flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain;
+    gap: 8px; padding: 8px 0 10px; margin: 0 0 12px;
+    background: linear-gradient(180deg, var(--bg) 72%, rgba(245,241,234,0));
+    -webkit-overflow-scrolling: touch;
+  }
+  .tab-btn { flex: 1 0 auto; white-space: nowrap; }
+  .layout, .map-layout { gap: 14px; }
+  .panel { border-radius: 18px; }
+  .panel-head, .toolbar, .group, .results-head, .map-controls { padding-left: 14px; padding-right: 14px; }
+  .panel-head { padding-top: 16px; padding-bottom: 16px; }
+  .toolbar { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding-top: 12px; padding-bottom: 12px; }
+  .toolbar button { width: 100%; padding-left: 10px; padding-right: 10px; }
+  .group { padding-top: 14px; padding-bottom: 4px; }
+  .group-title { align-items: start; }
+  .slider-row { padding: 11px 0 13px; }
+  .slider-top { display: grid; grid-template-columns: 1fr auto; gap: 10px; }
+  .slider-name { font-size: 13px; }
+  .value-pill { min-width: 78px; padding: 5px 8px; font-size: 11px; }
+  .scale { font-size: 10px; }
+  .results-head { grid-template-columns: 1fr; align-items: start; padding-top: 15px; padding-bottom: 15px; }
+  .results-tools { width: 100%; display: grid; grid-template-columns: 1fr 104px; gap: 8px; }
+  .results-tools select { width: 100%; min-width: 0; }
+  .results { padding: 10px; gap: 10px; }
+  .empty { padding: 28px 16px; border-radius: 16px; font-size: 13px; }
+  .city-card { padding: 14px; border-radius: 17px; }
+  .city-name { font-size: 24px; }
+  .city-meta { gap: 6px; }
+  .tag { padding: 6px 8px; font-size: 11px; }
+  .score strong { font-size: 30px; }
+  .details { gap: 8px; }
+  .detail-box { padding: 10px; border-radius: 14px; }
+  .map-wrap { padding: 10px; }
+  .map-toolbar { gap: 9px; margin-bottom: 10px; }
+  .map-legend { width: 100%; justify-content: space-between; }
+  .legend-gradient { flex: 1; width: auto; min-width: 96px; }
+  .map-source { font-size: 11px; }
+  .segmented { gap: 7px; }
+  .segmented button { border-radius: 14px; padding-left: 9px; padding-right: 9px; }
+  .map-stat strong { font-size: 25px; }
+  #turkeyGeoMap, #turkeyGeoMap svg, .map-loading { min-height: 320px; }
+  #turkeyGeoMap { border-radius: 18px; }
+  .map-detail { margin-top: 10px; padding: 12px; border-radius: 16px; }
+  .map-detail h3 { font-size: 21px; }
+  .map-tooltip { max-width: calc(100vw - 24px); }
+  
+  .table-wrap { padding: 0 14px 14px; }
+  #dataTable th, #dataTable td { padding: 12px 10px; }
+}
+
+@media (max-width: 390px) {
+  .app { width: min(100vw - 14px, 1440px); }
+  .toolbar { grid-template-columns: 1fr; }
+  .meta-grid, .results-tools, .segmented { grid-template-columns: 1fr; }
+  .city-card { padding: 12px; }
+  .map-controls { gap: 10px; }
+  #turkeyGeoMap, #turkeyGeoMap svg, .map-loading { min-height: 285px; }
+}
+  </style>
+</head>
+<body>
+
+  <!-- Yükleme Ekranı -->
+  <div id="loadingOverlay">
+    <div class="loader-content">
+      <div class="spinner"></div>
+      <h2 id="loadingTitle">Veriler Çekiliyor...</h2>
+      <p id="loadingDesc">Google Sheets ile senkronize ediliyor</p>
+    </div>
+  </div>
+
+  <main class="app" id="mainApp">
+    <header class="hero">
+      <div>
+        <div class="eyebrow">Parametrik şehir okuma aracı</div>
+        <h1>Şehir öneri sistemi</h1>
+        <p class="lead">
+          Sliderlarla mekânsal, fiziksel ve sosyal/davranışsal parametreleri seç.
+          Sistem şehirleri eşleşme skoruna göre sıralar; harita sekmesinde hem öneri skoru hem de tekil parametreler Türkiye haritası üzerinde renklendirilir.
+        </p>
+      </div>
+
+      <div class="meta-grid">
+        <div class="meta-card">
+          <strong id="cityCount">--</strong>
+          <span>şehir</span>
+        </div>
+        <div class="meta-card">
+          <strong id="activeCount">0</strong>
+          <span>aktif parametre</span>
+        </div>
+      </div>
+    </header>
+
+    <nav class="tabs" aria-label="Görünüm sekmeleri">
+      <button class="tab-btn active" data-tab="recommendPanel">Şehir önerileri</button>
+      <button class="tab-btn" data-tab="mapPanel">Türkiye haritası</button>
+      <button class="tab-btn" data-tab="dataPanel">Veri tablosu</button>
+    </nav>
+
+    <!-- ÖNERİ SEKMESİ -->
+    <section id="recommendPanel" class="tab-panel active">
+      <section class="layout">
+        <aside class="panel controls">
+          <div class="panel-head">
+            <h2>Parametreler</h2>
+            <p>3 nötr / fark etmez kabul edilir. Slider 3’ten uzaklaştıkça o tercih skora daha güçlü girer.</p>
+          </div>
+
+          <div class="toolbar">
+            <button class="primary" id="presetPrivacy">Mahremiyet odaklı</button>
+            <button id="presetSocial">Sokağa/sosyale açık</button>
+            <button id="presetCourtyard">Avlulu-içe dönük</button>
+            <button class="ghost" id="resetBtn">Nötrleştir</button>
+          </div>
+
+          <div id="controls"></div>
+        </aside>
+
+        <section class="panel">
+          <div class="results-head">
+            <div>
+              <h2>Önerilen şehirler</h2>
+              <div class="status" id="status">Sliderları oynattıkça öneriler güncellenir.</div>
+            </div>
+            <div class="results-tools">
+              <select id="regionFilter" title="Bölge filtresi">
+                <option value="">Tüm bölgeler</option>
+              </select>
+              <select id="topCount" title="Gösterilecek şehir sayısı">
+                <option value="5">Top 5</option>
+                <option value="10" selected>Top 10</option>
+                <option value="20">Top 20</option>
+                <option value="40">Top 40</option>
+              </select>
+            </div>
+          </div>
+          <div class="results" id="results"></div>
+        </section>
+      </section>
+    </section>
+
+    <!-- HARİTA SEKMESİ -->
+    <section id="mapPanel" class="tab-panel">
+      <section class="map-layout">
+        <aside class="panel">
+          <div class="panel-head">
+            <h2>Harita ayarları</h2>
+            <p>Öneri haritası mevcut sliderlara göre toplam uyumu, parametre haritası seçilen tek veriyi gösterir.</p>
+          </div>
+
+          <div class="map-controls">
+            <div class="map-field">
+              <label>Harita modu</label>
+              <div class="segmented">
+                <button id="mapModeScore" class="active" type="button">Öneri haritası</button>
+                <button id="mapModeParam" type="button">Parametre haritası</button>
+              </div>
+            </div>
+
+            <div class="map-field" id="mapParamField">
+              <label>Parametre</label>
+              <select id="mapParamSelect"></select>
+            </div>
+
+            <div class="map-stat">
+              <strong id="mapBestCity">--</strong>
+              <span id="mapBestCitySub">Sliderlara göre en yüksek uyumlu şehir</span>
+            </div>
+
+            <div class="map-note" id="mapModeNote">
+              Koyu/yeşile yakın renkler mevcut slider tercihlerinle daha yüksek uyum anlamına gelir.
+            </div>
+          </div>
+        </aside>
+
+        <section class="panel">
+          <div class="results-head">
+            <div>
+              <h2>Türkiye haritası</h2>
+              <div class="status" id="mapStatus">Harita yükleniyor...</div>
+            </div>
+          </div>
+
+          <div class="map-wrap">
+            <div class="map-toolbar">
+              <div class="map-legend">
+                <span>Düşük</span>
+                <span class="legend-gradient"></span>
+                <span>Yüksek</span>
+              </div>
+            </div>
+
+            <div id="turkeyGeoMap">
+              <div class="map-loading">Harita yükleniyor...</div>
+            </div>
+
+            <div id="mapDetail" class="map-detail">
+              <h3>Şehir seç</h3>
+              <p>Haritada bir ilin üzerine gel veya tıkla. Burada skor/parametre detayı görünecek.</p>
+            </div>
+          </div>
+        </section>
+      </section>
+    </section>
+
+    <!-- VERİ TABLOSU SEKMESİ -->
+    <section id="dataPanel" class="tab-panel">
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Google Sheets Veri Seti</h2>
+          <p>Mevcut uygulamayı besleyen tüm canlı ham veriler aşağıda listelenmiştir.</p>
+        </div>
+        <div class="table-wrap">
+          <table id="dataTable">
+            <thead>
+              <tr>
+                <th>Şehir</th>
+                <th>Bölge</th>
+                <th>İklim</th>
+                <th>Plan Tipi</th>
+                <th>Veri Durumu</th>
+              </tr>
+            </thead>
+            <tbody id="dataTableBody">
+              <!-- JS ile doldurulacak -->
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+  <script>
+// ==========================================
+// 1. AYARLAR VE PARAMETRELER
+// ==========================================
+
+const GOOGLE_SHEETS_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vTzHqpnwBTvr1ruVkADMlouUEtX45iVPghRLgEehfnDgjqzYWnZwYB4FvS4YPi5Kw/pub?gid=313080439&single=true&output=csv";
+
+const PARAMS = [
+  { key: "c5", group: "Fiziksel Parametreler", label: "Gün ışığı düzeyi" },
+  { key: "c6", group: "Fiziksel Parametreler", label: "Mahremiyet kontrolü" },
+  { key: "c7", group: "Fiziksel Parametreler", label: "Görsel geçirgenlik" },
+  { key: "c8", group: "Fiziksel Parametreler", label: "Sosyal mesafe" },
+  { key: "c9", group: "Fiziksel Parametreler", label: "Gözlem olasılığı" },
+  { key: "c10", group: "Fiziksel Parametreler", label: "Sabit açıklıklar" },
+  { key: "c11", group: "Fiziksel Parametreler", label: "Katmanlı açıklık / gölgeleme elemanı" },
+  { key: "c13", group: "Mekânsal Parametreler", label: "Sokak genişliği / evlerin mesafesi" },
+  { key: "c14", group: "Mekânsal Parametreler", label: "Sosyal temas yoğunluğu" },
+  { key: "c15", group: "Mekânsal Parametreler", label: "Görüş alanı" },
+  { key: "c16", group: "Mekânsal Parametreler", label: "Avlulu" },
+  { key: "c17", group: "Mekânsal Parametreler", label: "Bahçeli" },
+  { key: "c18", group: "Mekânsal Parametreler", label: "Düz cephe" },
+  { key: "c19", group: "Mekânsal Parametreler", label: "Cumba / çıkma" },
+  { key: "c20", group: "Mekânsal Parametreler", label: "Avluya / bahçeye bakış" },
+  { key: "c21", group: "Mekânsal Parametreler", label: "Sokağa bakış" },
+  { key: "c22", group: "Mekânsal Parametreler", label: "Bitişik nizam" },
+  { key: "c23", group: "Mekânsal Parametreler", label: "Tekil yapı" },
+  { key: "c25", group: "Sosyal / Davranışsal Parametreler", label: "Mahremiyet" },
+  { key: "c26", group: "Sosyal / Davranışsal Parametreler", label: "Geri çekilme olasılığı — düz cephe" },
+  { key: "c27", group: "Sosyal / Davranışsal Parametreler", label: "Geri çekilme olasılığı — cumba/çıkmalı cephe" },
+  { key: "c28", group: "Sosyal / Davranışsal Parametreler", label: "Sosyal etkileşim" },
+  { key: "c29", group: "Sosyal / Davranışsal Parametreler", label: "Gözlem kapasitesi" }
+];
+
+const valueLabels = { 1: "Düşük / Hayır", 2: "Düşük eğilimli", 3: "Fark etmez", 4: "Yüksek eğilimli", 5: "Yüksek / Evet" };
+const shortLabels = { 1: "düşük/hayır", 2: "düşük eğilim", 3: "orta/kısmen", 4: "yüksek eğilim", 5: "yüksek/evet" };
+
+// Global State
+window.CITIES = [];
+const state = Object.fromEntries(PARAMS.map(p => [p.key, 3]));
+let currentMode = "score";
+let currentParamKey = "c25";
+let lastScored = new Map();
+let selectedCity = null;
+let resizeTimer = null;
+let geojson = null;
+const GEOJSON_URLS = [
+  "https://cdn.jsdelivr.net/gh/alpers/Turkey-Maps-GeoJSON@master/tr-cities.json",
+  "https://raw.githubusercontent.com/alpers/Turkey-Maps-GeoJSON/refs/heads/master/tr-cities.json"
+];
+
+// ==========================================
+// 2. YARDIMCI FONKSİYONLAR VE VERİ İŞLEME
+// ==========================================
+
+function cityHash(name) { return [...name].reduce((acc, ch) => acc + ch.charCodeAt(0), 0); }
+function clampScore(v) { return Math.max(1, Math.min(5, v)); }
+function labelForValue(v) {
+  if (v >= 5) return "yüksek";
+  if (v === 4) return "yüksek eğilimli";
+  if (v === 3) return "orta";
+  if (v === 2) return "az";
+  return "düşük";
+}
+function el(tag, cls, html) {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (html !== undefined) node.innerHTML = html;
+  return node;
+}
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" }[ch]));
+}
+function normalize(value) {
+  return String(value ?? "").trim().toLocaleLowerCase("tr-TR").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ı/g, "i").replace(/ğ/g, "g").replace(/ü/g, "u").replace(/ş/g, "s").replace(/ö/g, "o").replace(/ç/g, "c").replace(/\s+/g, " ").replace(/[^\w\s]/g, "");
+}
+function cityMap() { return new Map(window.CITIES.map(c => [normalize(c.city), c])); }
+function isMobileViewport() { return window.matchMedia("(max-width: 760px)").matches; }
+function updateViewportUnit() { document.documentElement.style.setProperty("--vh", `${window.innerHeight * 0.01}px`); }
+function clamp(value, min, max) { return Math.max(min, Math.min(max, value)); }
+
+function parseTextToScore(text) {
+  if (!text) return 3; // Boş veya tanımsızsa nötr (orta) kabul et
+  const t = text.toLowerCase().trim();
+  
+  if (t === "yüksek" || t === "evet") return 5;
+  if (t === "orta" || t === "kısmen") return 3;
+  if (t === "düşük" || t === "hayır" || t === "az") return 1;
+  
+  // Eğilim belirten ara kelimeler varsa
+  if (t.includes("yüksek")) return 4;
+  if (t.includes("düşük") || t.includes("az")) return 2;
+  
+  return 3; // Eşleşmeyen farklı bir metin varsa hata vermemesi için nötr
+}
+
+// ==========================================
+// 3. GOOGLE SHEETS VERİ ÇEKME
+// ==========================================
+
+async function fetchGoogleSheetsData() {
+  try {
+    const res = await fetch(GOOGLE_SHEETS_CSV_URL);
+    if (!res.ok) throw new Error("Ağ hatası");
+    const text = await res.text();
+    
+    // d3.csvParseRows kullanarak metin içindeki virgülleri (örn: "Avlulu, iç sofalı") güvenle ayırıyoruz
+    const rows = d3.csvParseRows(text);
+    
+    // Veri satırlarını bul: A sütununda (NO) geçerli bir rakam olan satırları filtrele (1, 2, 3...)
+    // Böylece en üstteki 7 satırlık karmaşık başlık yapısı otomatik olarak atlanmış olur.
+    let dataRows = rows.filter(r => r.length >= 5 && !isNaN(parseInt(r[0])) && parseInt(r[0]) > 0);
+
+    // Tablodaki sütun harflerinin JavaScript array indeks karşılıkları (A=0, B=1 ... F=5 vb.)
+    // Gizli sütunlar (M, Y gibi) CSV'de boş olarak yer kaplar, bu yüzden harf sıralaması kaymaz.
+    const colIndices = {
+      c5: 5,   // F: Gün ışığı düzeyi
+      c6: 6,   // G: Mahremiyet kontrolü
+      c7: 7,   // H: Görsel geçirgenlik
+      c8: 8,   // I: Sosyal mesafe
+      c9: 9,   // J: Gözlem olasılığı
+      c10: 10, // K: Sabit açıklıklar
+      c11: 11, // L: Katmanlı açıklık / gölgeleme elemanı
+      c13: 13, // N: Sokak genişliği / evlerin mesafesi (M sütunu gizli)
+      c14: 14, // O: Sosyal temas yoğunluğu
+      c15: 15, // P: Görüş alanı
+      c16: 16, // Q: Avlulu
+      c17: 17, // R: Bahçeli
+      c18: 18, // S: Düz cephe
+      c19: 19, // T: Cumba / çıkma
+      c20: 20, // U: Avluya / bahçeye bakış
+      c21: 21, // V: Sokağa bakış
+      c22: 22, // W: Bitişik nizam
+      c23: 23, // X: Tekil yapı
+      c25: 25, // Z: Mahremiyet (Y sütunu gizli)
+      c26: 26, // AA: Geri çekilme olasılığı — düz cephe
+      c27: 27, // AB: Geri çekilme olasılığı — cumba/çıkmalı cephe
+      c28: 28, // AC: Sosyal etkileşim
+      c29: 29  // AD: Gözlem kapasitesi
+    };
+
+    window.CITIES = dataRows.map((r, index) => {
+      const city = (r[1] || "").trim();    // B sütunu (Şehir)
+      const region = (r[2] || "").trim();  // C sütunu (Bölge)
+      const climate = (r[3] || "").trim(); // D sütunu (İklim)
+      const plan = (r[4] || "").trim();    // E sütunu (Plan Tipi)
+      
+      // Eğer plan hücresi boşsa veya içinde "yok" kelimesi geçiyorsa verisiz (gri) şehir kabul et
+      const noData = !plan || plan.toLowerCase().includes("yok");
+      
+      let values = {};
+      let originals = {};
+      
+      if (!noData) {
+        // Tablodaki kelimeleri tek tek sayısal skora çevir
+        for (const [key, colIdx] of Object.entries(colIndices)) {
+          const cellText = (r[colIdx] || "").trim();
+          values[key] = parseTextToScore(cellText);
+          originals[key] = cellText || "veri yok";
+        }
+      }
+
+      return { 
+        no: index + 1, 
+        city, 
+        region, 
+        climate, 
+        plan, 
+        values, 
+        originals, 
+        coverage: Object.keys(values).length, 
+        notes: noData ? ["Bu şehir için veri girişi yok."] : [] 
+      };
+    });
+    
+    return true;
+  } catch (error) {
+    console.error("Sheets hatası:", error);
+    document.getElementById("loadingTitle").textContent = "Google Sheets Bağlantı Hatası!";
+    document.getElementById("loadingDesc").textContent = "Lütfen internet bağlantınızı kontrol edip sayfayı yenileyin.";
+    return false;
+  }
+}
+
+// ==========================================
+// 4. ARAYÜZ (UI) OLUŞTURMA
+// ==========================================
+
+function groupedParams() {
+  const groups = [];
+  PARAMS.forEach(p => {
+    let group = groups.find(g => g.name === p.group);
+    if (!group) {
+      group = { name: p.group, items: [] };
+      groups.push(group);
+    }
+    group.items.push(p);
+  });
+  return groups;
+}
+
+function renderControls() {
+  const root = document.getElementById("controls");
+  root.innerHTML = "";
+
+  groupedParams().forEach(group => {
+    const box = el("section", "group");
+    const title = el("div", "group-title");
+    title.innerHTML = `<h3>${escapeHtml(group.name)}</h3><span>${group.items.length} parametre</span>`;
+    box.appendChild(title);
+
+    group.items.forEach(p => {
+      const row = el("div", "slider-row");
+      const top = el("div", "slider-top");
+      top.innerHTML = `<div class="slider-name">${escapeHtml(p.label)}</div><div class="value-pill" id="pill-${p.key}">${valueLabels[state[p.key]]}</div>`;
+
+      const input = el("input");
+      input.type = "range";
+      input.min = "1";
+      input.max = "5";
+      input.step = "1";
+      input.value = String(state[p.key]);
+      input.id = `slider-${p.key}`;
+      input.addEventListener("input", () => {
+        state[p.key] = Number(input.value);
+        document.getElementById(`pill-${p.key}`).textContent = valueLabels[state[p.key]];
+        renderResults();
+        scheduleMapRender();
+      });
+
+      const scale = el("div", "scale", "<span>Düşük/Hayır</span><span>Nötr</span><span>Yüksek/Evet</span>");
+      row.appendChild(top);
+      row.appendChild(input);
+      row.appendChild(scale);
+      box.appendChild(row);
+    });
+
+    root.appendChild(box);
+  });
+}
+
+function getActiveParams() {
+  return PARAMS
+    .map(p => ({ ...p, userValue: state[p.key], weight: Math.abs(state[p.key] - 3) / 2 }))
+    .filter(p => p.weight > 0);
+}
+
+function scoreCity(city, active) {
+  if (!active.length || !city.coverage) return null;
+
+  let weightedScore = 0;
+  let weightTotal = 0;
+  const matches = [];
+
+  active.forEach(p => {
+    const cityValue = city.values[p.key];
+    if (cityValue === undefined || cityValue === null) return;
+    const similarity = Math.max(0, 1 - Math.abs(cityValue - p.userValue) / 4);
+    weightedScore += similarity * p.weight;
+    weightTotal += p.weight;
+    matches.push({
+      key: p.key, label: p.label, group: p.group, userValue: p.userValue,
+      cityValue, original: city.originals[p.key] || shortLabels[cityValue], similarity
+    });
+  });
+
+  if (weightTotal === 0 || matches.length === 0) return null;
+  const coverageRatio = matches.length / active.length;
+  const base = weightedScore / weightTotal;
+  const score = base * (0.85 + 0.15 * coverageRatio) * 100;
+
+  return {
+    ...city, score, coverageRatio, matches: matches.sort((a, b) => b.similarity - a.similarity)
+  };
+}
+
+function scoreClass(score) {
+  if (score >= 82) return "Çok iyi eşleşme";
+  if (score >= 68) return "İyi eşleşme";
+  if (score >= 52) return "Orta eşleşme";
+  return "Zayıf eşleşme";
+}
+
+function matchText(m) {
+  return `<b>${escapeHtml(m.label)}:</b> hedef ${escapeHtml(valueLabels[m.userValue])}, şehir verisi <b>${escapeHtml(m.original)}</b>`;
+}
+
+function renderCard(item, index) {
+  const goodMatches = item.matches.filter(m => m.similarity >= .74).slice(0, 4);
+  const weakMatches = [...item.matches].sort((a, b) => a.similarity - b.similarity).filter(m => m.similarity < .74).slice(0, 3);
+  const width = Math.max(4, Math.min(100, item.score)).toFixed(1);
+
+  const card = el("article", "city-card");
+  card.innerHTML = `
+    <div class="city-top">
+      <div>
+        <div class="rank">#${index + 1}</div>
+        <div class="city-name">${escapeHtml(item.city)}</div>
+        <div class="city-meta">
+          ${item.region ? `<span class="tag">${escapeHtml(item.region)}</span>` : ""}
+          ${item.climate ? `<span class="tag">${escapeHtml(item.climate)}</span>` : ""}
+          <span class="tag">${Math.round(item.coverageRatio * 100)}% veri kapsaması</span>
+        </div>
+      </div>
+      <div class="score">
+        <strong>${Math.round(item.score)}%</strong>
+        <span>${scoreClass(item.score)}</span>
+      </div>
+    </div>
+    <div class="bar"><i style="width:${width}%"></i></div>
+    ${item.plan ? `<div class="plan"><b>Plan tipi:</b> ${escapeHtml(item.plan)}</div>` : ""}
+    <div class="details">
+      <div class="detail-box">
+        <h4>En çok uyuşanlar</h4>
+        <ul>
+          ${goodMatches.length ? goodMatches.map(m => `<li>${matchText(m)}</li>`).join("") : "<li>Güçlü eşleşme için daha belirgin slider değeri seç.</li>"}
+        </ul>
+      </div>
+      <div class="detail-box">
+        <h4>Dikkat edilecek farklar</h4>
+        <ul>
+          ${weakMatches.length ? weakMatches.map(m => `<li>${matchText(m)}</li>`).join("") : "<li>Seçili parametrelerde belirgin bir çelişki yok.</li>"}
+        </ul>
+      </div>
+    </div>
+    ${item.notes && item.notes.length ? `<div class="note">${escapeHtml(item.notes[0])}</div>` : ""}
+  `;
+  return card;
+}
+
+function computeScores() {
+  const active = getActiveParams();
+  const region = document.getElementById("regionFilter").value;
+  lastScored = new Map();
+
+  if (!active.length) return { active, scored: [] };
+
+  const scored = window.CITIES
+    .filter(city => city.coverage)
+    .filter(city => !region || city.region === region)
+    .map(city => scoreCity(city, active))
+    .filter(Boolean)
+    .sort((a, b) => b.score - a.score);
+
+  scored.forEach(item => lastScored.set(normalize(item.city), item));
+  return { active, scored };
+}
+
+function renderResults() {
+  const { active, scored } = computeScores();
+  const region = document.getElementById("regionFilter").value;
+  const topCount = Number(document.getElementById("topCount").value);
+
+  document.getElementById("activeCount").textContent = String(active.length);
+
+  const status = document.getElementById("status");
+  const results = document.getElementById("results");
+  results.innerHTML = "";
+
+  if (!active.length) {
+    status.textContent = "Henüz aktif parametre yok. Birkaç sliderı 3'ten farklı değere getir.";
+    results.appendChild(el("div", "empty", "Başlamak için soldaki sliderlardan birkaçını 1, 2, 4 veya 5 yap. 3 nötr kabul edilir ve skora girmez."));
+    return;
+  }
+
+  const finalScored = scored.slice(0, topCount);
+  status.textContent = `${active.length} aktif parametre ile ${region || "tüm bölgeler"} içinde hesaplandı.`;
+
+  if (!finalScored.length) {
+    results.appendChild(el("div", "empty", "Bu filtre ve parametrelerle yeterli veri bulunan şehir çıkmadı."));
+    return;
+  }
+
+  finalScored.forEach((item, index) => results.appendChild(renderCard(item, index)));
+}
+
+// ==========================================
+// 5. YENİ TABLO RENDER FONKSİYONU
+// ==========================================
+function renderDataTable() {
+  const tbody = document.getElementById("dataTableBody");
+  if (!tbody) return;
+  
+  tbody.innerHTML = window.CITIES.map(c => `
+    <tr>
+      <td><strong>${escapeHtml(c.city)}</strong></td>
+      <td>${escapeHtml(c.region)}</td>
+      <td>${escapeHtml(c.climate)}</td>
+      <td>${escapeHtml(c.plan)}</td>
+      <td>${c.coverage > 0 ? `<span style="color:var(--good);font-weight:bold;">Analize Hazır</span>` : `<span style="color:var(--warn);font-weight:bold;">Veri Yok</span>`}</td>
+    </tr>
+  `).join("");
+}
+
+// ==========================================
+// 6. ETKİLEŞİM & HARİTA
+// ==========================================
+
+function setAll(value = 3) {
+  PARAMS.forEach(p => state[p.key] = value);
+  syncSliders();
+  renderResults();
+  renderMapIfActive();
+}
+
+function applyPreset(values) {
+  PARAMS.forEach(p => state[p.key] = 3);
+  Object.entries(values).forEach(([key, value]) => {
+    if (state[key] !== undefined) state[key] = value;
+  });
+  syncSliders();
+  renderResults();
+  renderMapIfActive();
+}
+
+function syncSliders() {
+  PARAMS.forEach(p => {
+    const input = document.getElementById(`slider-${p.key}`);
+    const pill = document.getElementById(`pill-${p.key}`);
+    if (input) input.value = String(state[p.key]);
+    if (pill) pill.textContent = valueLabels[state[p.key]];
+  });
+}
+
+function initRegions() {
+  const select = document.getElementById("regionFilter");
+  const regions = [...new Set(window.CITIES.map(c => c.region).filter(Boolean))].sort((a,b) => a.localeCompare(b, "tr"));
+  regions.forEach(region => {
+    const opt = document.createElement("option");
+    opt.value = region;
+    opt.textContent = region;
+    select.appendChild(opt);
+  });
+  select.addEventListener("change", () => {
+    renderResults();
+    renderMapIfActive();
+  });
+  document.getElementById("topCount").addEventListener("change", renderResults);
+}
+
+function initPresets() {
+  document.getElementById("resetBtn").addEventListener("click", () => setAll(3));
+  document.getElementById("presetPrivacy").addEventListener("click", () => applyPreset({
+    c6: 5, c7: 1, c8: 5, c11: 5, c13: 1, c16: 5, c18: 5, c20: 5, c22: 5, c25: 5, c26: 5, c28: 3
+  }));
+  document.getElementById("presetSocial").addEventListener("click", () => applyPreset({
+    c7: 5, c8: 1, c9: 5, c14: 5, c15: 5, c19: 5, c21: 5, c22: 5, c25: 1, c28: 5, c29: 5
+  }));
+  document.getElementById("presetCourtyard").addEventListener("click", () => applyPreset({
+    c6: 5, c7: 1, c8: 5, c16: 5, c17: 5, c20: 5, c21: 1, c22: 1, c23: 5, c25: 5, c28: 3
+  }));
+}
+
+function initTabs() {
+  document.querySelectorAll(".tab-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById(btn.dataset.tab).classList.add("active");
+      if (btn.dataset.tab === "mapPanel") setTimeout(renderMap, 30);
+    });
+  });
+}
+
+function initMapControls() {
+  const select = document.getElementById("mapParamSelect");
+  const privacy = PARAMS.find(p => p.label === "Mahremiyet");
+  currentParamKey = privacy ? privacy.key : PARAMS[0].key;
+
+  select.innerHTML = PARAMS.map(p =>
+    `<option value="${escapeHtml(p.key)}">${escapeHtml(p.label)} — ${escapeHtml(p.group)}</option>`
+  ).join("");
+  select.value = currentParamKey;
+  select.addEventListener("change", () => {
+    currentParamKey = select.value;
+    renderMap();
+  });
+
+  const scoreBtn = document.getElementById("mapModeScore");
+  const paramBtn = document.getElementById("mapModeParam");
+  const field = document.getElementById("mapParamField");
+
+  function setMode(mode) {
+    currentMode = mode;
+    scoreBtn.classList.toggle("active", mode === "score");
+    paramBtn.classList.toggle("active", mode === "param");
+    field.style.opacity = mode === "param" ? "1" : ".45";
+
+    document.getElementById("mapModeNote").textContent = mode === "score"
+      ? "Koyu/yeşile yakın renkler mevcut slider tercihlerinle daha yüksek uyum anlamına gelir. Tüm sliderlar nötrse öneri haritası hesaplanmaz."
+      : "Seçilen parametrede değeri yüksek olan iller koyu/yeşile yakın, düşük olan iller açık görünür.";
+
+    renderMap();
+  }
+
+  scoreBtn.addEventListener("click", () => setMode("score"));
+  paramBtn.addEventListener("click", () => setMode("param"));
+  setMode("score");
+}
+
+function scheduleMapRender() {
+  if (!document.getElementById("mapPanel")?.classList.contains("active")) return;
+  window.clearTimeout(resizeTimer);
+  resizeTimer = window.setTimeout(renderMap, 120);
+}
+
+async function loadGeoJSON() {
+  if (geojson) return geojson;
+  let lastError = null;
+  for (const url of GEOJSON_URLS) {
+    try {
+      const response = await fetch(url);
+      if (!response.ok) throw new Error(`${response.status}`);
+      geojson = await response.json();
+      return geojson;
+    } catch (err) { lastError = err; }
+  }
+  throw lastError || new Error("Harita sınır verisi (GeoJSON) yüklenemedi.");
+}
+
+function featureName(feature) {
+  const p = feature.properties || {};
+  const candidates = [p.name, p.NAME, p.Name, p.NAME_1, p.name_tr, p["name:tr"], p.shapeName, p.city, p.City, p.province, p.Province, p.il, p.IL, p.il_adi, p.IlAdi, p["İl"], p["İl Adı"], p.ad, p.adi, p.ADI].filter(Boolean);
+  const map = cityMap();
+  const direct = candidates.find(v => map.has(normalize(v)));
+  if (direct) return direct;
+  for (const value of Object.values(p)) {
+    if (typeof value === "string" && map.has(normalize(value))) return value;
+  }
+  return candidates[0] || "Bilinmeyen il";
+}
+
+function colorScale(value, max = 100) {
+  if (value == null || Number.isNaN(value)) return "#ddd4c8";
+  const t = Math.max(0, Math.min(1, value / max));
+  if (window.d3) return d3.interpolateRgbBasis(["#f3e7d8", "#d7a66f", "#8b5e34", "#2f6f57"])(t);
+  return t > .75 ? "#2f6f57" : t > .5 ? "#8b5e34" : t > .25 ? "#d7a66f" : "#f3e7d8";
+}
+
+function valueForCity(city) {
+  if (!city || !city.coverage) return { value: null, label: "Veri yok", max: 100, raw: null };
+  if (currentMode === "param") {
+    const param = PARAMS.find(p => p.key === currentParamKey);
+    const raw = city.values?.[currentParamKey];
+    return { value: raw, max: 5, raw, label: param ? `${param.label}: ${city.originals?.[currentParamKey] || raw || "veri yok"}` : "Parametre" };
+  }
+  const scored = lastScored.get(normalize(city.city));
+  if (!scored) return { value: null, max: 100, raw: null, label: "Aktif tercih / bölge filtresi dışında" };
+  return { value: scored.score, max: 100, raw: scored, label: `Uyum skoru: ${Math.round(scored.score)}%` };
+}
+
+function renderTooltip(html, x, y) {
+  let tooltip = document.getElementById("mapTooltip");
+  if (!tooltip) {
+    tooltip = document.createElement("div");
+    tooltip.id = "mapTooltip";
+    tooltip.className = "map-tooltip";
+    document.body.appendChild(tooltip);
+  }
+  tooltip.innerHTML = html;
+  tooltip.style.display = "block";
+  const tooltipWidth = Math.min(340, window.innerWidth - 24);
+  const tooltipHeight = Math.min(190, window.innerHeight - 24);
+  const left = clamp(x + 14, 12, Math.max(12, window.innerWidth - tooltipWidth - 12));
+  const top = clamp(y + 14, 12, Math.max(12, window.innerHeight - tooltipHeight - 12));
+  tooltip.style.maxWidth = `${tooltipWidth}px`;
+  tooltip.style.left = `${left}px`;
+  tooltip.style.top = `${top}px`;
+}
+
+function hideTooltip() {
+  const tooltip = document.getElementById("mapTooltip");
+  if (tooltip) tooltip.style.display = "none";
+}
+
+function renderDetail(city) {
+  const detail = document.getElementById("mapDetail");
+  if (!detail) return;
+  if (!city) {
+    detail.innerHTML = `<h3>Şehir seç</h3><p>Bu il için eşleşen şehir verisi bulunamadı.</p>`;
+    return;
+  }
+  const param = PARAMS.find(p => p.key === currentParamKey);
+  const score = lastScored.get(normalize(city.city));
+  const scoreText = score ? `${Math.round(score.score)}% — ${scoreClass(score.score)}` : "Aktif tercih yok / filtre dışında";
+
+  detail.innerHTML = `
+    <h3>${escapeHtml(city.city)}</h3>
+    <p>${escapeHtml(city.region || "-")} · ${escapeHtml(city.climate || "-")}</p>
+    <div class="map-detail-grid">
+      <div class="map-detail-item"><b>Öneri skoru</b>${escapeHtml(scoreText)}</div>
+      <div class="map-detail-item"><b>${escapeHtml(param?.label || "Parametre")}</b>${escapeHtml(city.originals?.[currentParamKey] || city.values?.[currentParamKey] || "veri yok")}</div>
+      <div class="map-detail-item"><b>Plan tipi</b>${escapeHtml(city.plan || "-")}</div>
+      <div class="map-detail-item"><b>Veri kapsaması</b>${escapeHtml(city.coverage ? `${city.coverage} parametre` : "Veri yok")}</div>
+    </div>
+  `;
+}
+
+async function renderMap() {
+  const container = document.getElementById("turkeyGeoMap");
+  if (!container) return;
+
+  if (!window.d3) {
+    container.innerHTML = `<div class="map-loading">Harita kütüphanesi yüklenemedi. İnterneti açıp sayfayı yenile.</div>`;
+    return;
+  }
+
+  const status = document.getElementById("mapStatus");
+  const bestCity = document.getElementById("mapBestCity");
+  const bestCitySub = document.getElementById("mapBestCitySub");
+
+  try {
+    const data = await loadGeoJSON();
+    const { active, scored } = computeScores();
+
+    if (currentMode === "score") {
+      if (scored.length) {
+        bestCity.textContent = scored[0].city;
+        bestCitySub.textContent = `${Math.round(scored[0].score)}% uyum — ${active.length} aktif parametre`;
+        status.textContent = `${active.length} aktif parametreyle öneri sıcaklık haritası hesaplandı.`;
+      } else {
+        bestCity.textContent = "--";
+        bestCitySub.textContent = "Öneri haritası için sliderları nötrden çıkar";
+        status.textContent = "Öneri haritası için en az bir sliderı 3 dışına al.";
+      }
+    } else {
+      const param = PARAMS.find(p => p.key === currentParamKey);
+      bestCity.textContent = param?.label || "Parametre";
+      bestCitySub.textContent = "Açık = düşük, koyu/yeşil = yüksek";
+      status.textContent = `${param?.label || "Parametre"} değerine göre renklendirildi.`;
+    }
+
+    container.innerHTML = "";
+    const minMapWidth = isMobileViewport() ? 360 : 620;
+    const minMapHeight = isMobileViewport() ? 300 : 430;
+    const width = Math.max(minMapWidth, container.clientWidth || 900);
+    const height = Math.max(minMapHeight, Math.round(width * 0.52));
+
+    const svg = d3.select(container).append("svg").attr("viewBox", `0 0 ${width} ${height}`).attr("role", "img").attr("aria-label", "Türkiye haritası");
+    const projection = d3.geoMercator().fitSize([width, height], data);
+    const path = d3.geoPath(projection);
+    const map = cityMap();
+
+    svg.append("g").selectAll("path").data(data.features || []).join("path")
+      .attr("class", d => {
+        const city = map.get(normalize(featureName(d)));
+        return city && city.coverage ? "province" : "province no-data";
+      })
+      .attr("d", path)
+      .attr("fill", d => {
+        const city = map.get(normalize(featureName(d)));
+        const info = valueForCity(city);
+        return colorScale(info.value, info.max);
+      })
+      .on("mousemove", (event, d) => {
+        const mapName = featureName(d);
+        const city = map.get(normalize(mapName));
+        const info = valueForCity(city);
+        const param = PARAMS.find(p => p.key === currentParamKey);
+
+        renderTooltip(`
+          <h3>${escapeHtml(city?.city || mapName)}</h3>
+          <p><b>${escapeHtml(info.label)}</b></p>
+          ${city?.region ? `<p>${escapeHtml(city.region)}</p>` : ""}
+          ${currentMode === "score" && info.raw?.matches?.length ? `<p>En iyi eşleşme: ${escapeHtml(info.raw.matches[0].label)}</p>` : currentMode === "param" ? `<p>${escapeHtml(param?.group || "")}</p>` : ""}
+        `, event.clientX, event.clientY);
+      })
+      .on("mouseleave", hideTooltip)
+      .on("click", (event, d) => {
+        const mapName = featureName(d);
+        const city = map.get(normalize(mapName));
+        selectedCity = city || null;
+        renderDetail(city);
+      });
+
+    if (selectedCity) renderDetail(selectedCity);
+  } catch (err) {
+    container.innerHTML = `<div class="map-loading"><div><b>Harita verisi alınamadı.</b><br>İnternet bağlantınızı kontrol edip sayfayı yenileyin.</div></div>`;
+    if (status) status.textContent = "Harita yüklenirken hata oluştu.";
+  }
+}
+
+function renderMapIfActive() {
+  if (document.getElementById("mapPanel").classList.contains("active")) renderMap();
+}
+
+function initMobileRuntime() {
+  updateViewportUnit();
+  window.addEventListener("resize", () => { updateViewportUnit(); scheduleMapRender(); });
+  window.addEventListener("orientationchange", () => { window.setTimeout(() => { updateViewportUnit(); scheduleMapRender(); }, 250); });
+  window.addEventListener("scroll", hideTooltip, { passive: true });
+}
+
+// ==========================================
+// 7. UYGULAMAYI BAŞLATMA
+// ==========================================
+
+async function bootApp() {
+  initMobileRuntime();
+  
+  // 1. Google Sheets'ten canlı veriyi çek
+  const isDataLoaded = await fetchGoogleSheetsData();
+  
+  // 2. Yükleme ekranını kapat ve ana uygulamayı göster
+  const overlay = document.getElementById("loadingOverlay");
+  overlay.style.opacity = "0";
+  setTimeout(() => overlay.style.display = "none", 400);
+  document.getElementById("mainApp").classList.add("ready");
+
+  // 3. Veriyle birlikte arayüzü başlat
+  if (isDataLoaded && window.CITIES.length > 0) {
+    document.getElementById("cityCount").textContent = String(window.CITIES.length);
+    renderControls();
+    initRegions();
+    initPresets();
+    initTabs();
+    initMapControls();
+    renderResults();
+    renderDataTable(); // <--- YENİ EKLENEN FONKSİYON
+  }
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", bootApp);
+} else {
+  bootApp();
+}
+  </script>
+</body>
+</html>
